@@ -1,0 +1,6 @@
+{
+  "name": "Bill Register",
+  "description": "AI PDF bill scanner and construction bill register with Excel/Sheets export",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

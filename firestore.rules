@@ -1,0 +1,277 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isBoundedString(val, maxLen) {
+      return val is string && val.size() <= maxLen;
+    }
+
+    function isValidStatus(status) {
+      return status in ['PENDING', 'VERIFIED', 'CPO_READY', 'PAID'];
+    }
+
+    function isValidContractStatus(status) {
+      return status in ['ACTIVE', 'COMPLETED', 'ON_HOLD', 'CLOSED'];
+    }
+
+    function isValidChangeOrderStatus(status) {
+      return status in ['PROPOSED', 'APPROVED', 'REJECTED'];
+    }
+
+    function isValidBill(data, userId) {
+      return data.userId == userId &&
+        data.billRegisterDate is string && data.billRegisterDate.size() >= 1 && data.billRegisterDate.size() <= 40 &&
+        data.billNo is string && data.billNo.size() >= 1 && data.billNo.size() <= 80 &&
+        data.supplierName is string && data.supplierName.size() >= 1 && data.supplierName.size() <= 160 &&
+        isValidStatus(data.status) &&
+        (!('contractNo' in data) || isBoundedString(data.contractNo, 100)) &&
+        (!('contractDate' in data) || isBoundedString(data.contractDate, 60)) &&
+        (!('projectName' in data) || isBoundedString(data.projectName, 300)) &&
+        (!('letterRefNo' in data) || isBoundedString(data.letterRefNo, 160)) &&
+        (!('letterDate' in data) || isBoundedString(data.letterDate, 60)) &&
+        (!('requestedTermNos' in data) || isBoundedString(data.requestedTermNos, 120)) &&
+        (!('shortDescription' in data) || isBoundedString(data.shortDescription, 1000)) &&
+        (!('claimPercentage' in data) || isBoundedString(data.claimPercentage, 40)) &&
+        (!('claimAmount' in data) || (data.claimAmount is int && data.claimAmount >= 0 && data.claimAmount <= 1000000000000)) &&
+        (!('totalContractAmount' in data) || (data.totalContractAmount is int && data.totalContractAmount >= 0 && data.totalContractAmount <= 1000000000000)) &&
+        (!('remark' in data) || isBoundedString(data.remark, 500)) &&
+        (!('pdfFileName' in data) || isBoundedString(data.pdfFileName, 200)) &&
+        (!('pdfLocalPath' in data) || isBoundedString(data.pdfLocalPath, 300)) &&
+        (!('pdfPageCount' in data) || (data.pdfPageCount is int && data.pdfPageCount >= 0 && data.pdfPageCount <= 5000)) &&
+        (!('pdfSizeBytes' in data) || (data.pdfSizeBytes is int && data.pdfSizeBytes >= 0 && data.pdfSizeBytes <= 500000000)) &&
+        data.createdAt is timestamp && data.createdAt <= request.time &&
+        data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidContract(data, userId) {
+      return data.userId == userId &&
+        data.contractNo is string && data.contractNo.size() >= 1 && data.contractNo.size() <= 100 &&
+        data.title is string && data.title.size() >= 1 && data.title.size() <= 300 &&
+        isValidContractStatus(data.status) &&
+        (!('vendorName' in data) || isBoundedString(data.vendorName, 160)) &&
+        (!('projectName' in data) || isBoundedString(data.projectName, 300)) &&
+        (!('contractDate' in data) || isBoundedString(data.contractDate, 60)) &&
+        (!('originalValue' in data) || (data.originalValue is int && data.originalValue >= 0 && data.originalValue <= 1000000000000)) &&
+        (!('approvedChangeOrderTotal' in data) || (data.approvedChangeOrderTotal is int && data.approvedChangeOrderTotal >= -1000000000000 && data.approvedChangeOrderTotal <= 1000000000000)) &&
+        (!('expectedTotalTerms' in data) || (data.expectedTotalTerms is int && data.expectedTotalTerms >= 1 && data.expectedTotalTerms <= 200)) &&
+        (!('notes' in data) || isBoundedString(data.notes, 1000)) &&
+        data.createdAt is timestamp && data.createdAt <= request.time &&
+        data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidChangeOrder(data, userId, contractId) {
+      return data.userId == userId &&
+        data.contractId == contractId &&
+        data.changeOrderNo is string && data.changeOrderNo.size() >= 1 && data.changeOrderNo.size() <= 80 &&
+        data.description is string && data.description.size() >= 1 && data.description.size() <= 500 &&
+        data.amount is int && data.amount >= -1000000000000 && data.amount <= 1000000000000 &&
+        isValidChangeOrderStatus(data.status) &&
+        (!('effectiveDate' in data) || isBoundedString(data.effectiveDate, 60)) &&
+        (!('remark' in data) || isBoundedString(data.remark, 500)) &&
+        data.createdAt is timestamp && data.createdAt <= request.time &&
+        data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    match /users/{userId}/bills/{billId} {
+      allow get: if isOwner(userId) && isValidId(billId);
+      allow list: if isOwner(userId);
+
+      allow create: if isOwner(userId) &&
+        isValidId(billId) &&
+        isValidBill(incoming(), userId) &&
+        incoming().keys().hasAll([
+          'userId',
+          'billRegisterDate',
+          'billNo',
+          'supplierName',
+          'status',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        incoming().keys().hasOnly([
+          'userId',
+          'billRegisterDate',
+          'billNo',
+          'supplierName',
+          'contractNo',
+          'contractDate',
+          'projectName',
+          'letterRefNo',
+          'letterDate',
+          'requestedTermNos',
+          'shortDescription',
+          'claimPercentage',
+          'claimAmount',
+          'totalContractAmount',
+          'remark',
+          'status',
+          'pdfFileName',
+          'pdfLocalPath',
+          'pdfPageCount',
+          'pdfSizeBytes',
+          'createdAt',
+          'updatedAt'
+        ]);
+
+      allow update: if isOwner(userId) &&
+        isValidId(billId) &&
+        isValidBill(incoming(), userId) &&
+        incoming().userId == existing().userId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'billRegisterDate',
+          'billNo',
+          'supplierName',
+          'contractNo',
+          'contractDate',
+          'projectName',
+          'letterRefNo',
+          'letterDate',
+          'requestedTermNos',
+          'shortDescription',
+          'claimPercentage',
+          'claimAmount',
+          'totalContractAmount',
+          'remark',
+          'status',
+          'pdfFileName',
+          'pdfLocalPath',
+          'pdfPageCount',
+          'pdfSizeBytes',
+          'updatedAt'
+        ]);
+
+      allow delete: if isOwner(userId) && isValidId(billId);
+    }
+
+    match /users/{userId}/contracts/{contractId} {
+      allow get: if isOwner(userId) && isValidId(contractId);
+      allow list: if isOwner(userId);
+
+      allow create: if isOwner(userId) &&
+        isValidId(contractId) &&
+        isValidContract(incoming(), userId) &&
+        incoming().keys().hasAll([
+          'userId',
+          'contractNo',
+          'title',
+          'status',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        incoming().keys().hasOnly([
+          'userId',
+          'contractNo',
+          'title',
+          'vendorName',
+          'projectName',
+          'contractDate',
+          'originalValue',
+          'approvedChangeOrderTotal',
+          'expectedTotalTerms',
+          'status',
+          'notes',
+          'createdAt',
+          'updatedAt'
+        ]);
+
+      allow update: if isOwner(userId) &&
+        isValidId(contractId) &&
+        isValidContract(incoming(), userId) &&
+        incoming().userId == existing().userId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'contractNo',
+          'title',
+          'vendorName',
+          'projectName',
+          'contractDate',
+          'originalValue',
+          'approvedChangeOrderTotal',
+          'expectedTotalTerms',
+          'status',
+          'notes',
+          'updatedAt'
+        ]);
+
+      allow delete: if isOwner(userId) && isValidId(contractId);
+
+      match /changeOrders/{changeOrderId} {
+        allow get: if isOwner(userId) && isValidId(contractId) && isValidId(changeOrderId);
+        allow list: if isOwner(userId) && isValidId(contractId);
+
+        allow create: if isOwner(userId) &&
+          isValidId(contractId) &&
+          isValidId(changeOrderId) &&
+          isValidChangeOrder(incoming(), userId, contractId) &&
+          incoming().keys().hasAll([
+            'userId',
+            'contractId',
+            'changeOrderNo',
+            'description',
+            'amount',
+            'status',
+            'createdAt',
+            'updatedAt'
+          ]) &&
+          incoming().keys().hasOnly([
+            'userId',
+            'contractId',
+            'changeOrderNo',
+            'description',
+            'amount',
+            'effectiveDate',
+            'status',
+            'remark',
+            'createdAt',
+            'updatedAt'
+          ]);
+
+        allow update: if isOwner(userId) &&
+          isValidId(contractId) &&
+          isValidId(changeOrderId) &&
+          isValidChangeOrder(incoming(), userId, contractId) &&
+          incoming().userId == existing().userId &&
+          incoming().contractId == existing().contractId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'changeOrderNo',
+            'description',
+            'amount',
+            'effectiveDate',
+            'status',
+            'remark',
+            'updatedAt'
+          ]);
+
+        allow delete: if isOwner(userId) && isValidId(contractId) && isValidId(changeOrderId);
+      }
+    }
+  }
+}

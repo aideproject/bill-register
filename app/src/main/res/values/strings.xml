@@ -1,0 +1,24 @@
+<resources>
+    <string name="app_name">Bill Register</string>
+    <string name="nav_register">Register</string>
+    <string name="nav_scan">Scan PDF</string>
+    <string name="nav_export">Export</string>
+    <string name="sign_in_google">Sign in with Google</string>
+    <string name="sign_out">Sign out</string>
+    <string name="auth_title">Bill Register</string>
+    <string name="auth_subtitle_mm">ဆောက်လုပ်ရေး ဘေလ်စာရင်းသွင်း &amp; AI PDF ဖတ်စက်</string>
+    <string name="auth_description">Upload construction bill PDFs to extract register date, W-No, contract terms, amounts, and export straight to Excel or Google Sheets.</string>
+    <string name="empty_register_title">No Bills Registered Yet</string>
+    <string name="empty_register_subtitle">Scan a bill PDF with AI or load the Grand Avenue Road (W-1613/26) example to get started.</string>
+    <string name="action_scan_pdf">Scan Bill PDF</string>
+    <string name="action_load_sample">Load W-1613/26 Example</string>
+    <string name="action_export_excel">Export Excel / Sheets (.csv)</string>
+    <string name="action_save_to_drive">Save to Drive / Device</string>
+    <string name="action_share_pdf">Share PDF</string>
+    <string name="action_view_pdf">View PDF</string>
+    <string name="action_attach_pdf">Attach PDF</string>
+    <string name="cd_back">Navigate back</string>
+    <string name="cd_pdf_preview">PDF page preview</string>
+    <string name="cd_clear_search">Clear search</string>
+    <string name="cd_hero_illustration">Construction blueprints transforming into structured bill register rows</string>
+</resources>

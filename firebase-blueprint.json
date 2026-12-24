@@ -1,0 +1,255 @@
+{
+  "entities": {
+    "BillRecord": {
+      "title": "BillRecord",
+      "description": "A registered construction bill record extracted from a PDF or entered manually.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Owner Firebase Auth UID."
+        },
+        "billRegisterDate": {
+          "type": "string",
+          "description": "Bill register date (e.g., 17.12.26)."
+        },
+        "billNo": {
+          "type": "string",
+          "description": "Bill No or Advance No (e.g., W-1613/26)."
+        },
+        "supplierName": {
+          "type": "string",
+          "description": "Contractor or supplier name."
+        },
+        "contractNo": {
+          "type": "string",
+          "description": "Contract reference number."
+        },
+        "contractDate": {
+          "type": "string",
+          "description": "Contract agreement date."
+        },
+        "projectName": {
+          "type": "string",
+          "description": "Project title and road/location scope."
+        },
+        "letterRefNo": {
+          "type": "string",
+          "description": "Contractor request letter reference number."
+        },
+        "letterDate": {
+          "type": "string",
+          "description": "Contractor request letter date."
+        },
+        "requestedTermNos": {
+          "type": "string",
+          "description": "Contract payment term item number(s) claimed in this bill."
+        },
+        "shortDescription": {
+          "type": "string",
+          "description": "Concise summary of claimed work scope."
+        },
+        "claimPercentage": {
+          "type": "string",
+          "description": "Percentage claimed in this bill (e.g., 18%)."
+        },
+        "claimAmount": {
+          "type": "integer",
+          "description": "Claimed amount in MMK."
+        },
+        "totalContractAmount": {
+          "type": "integer",
+          "description": "Total contract value in MMK."
+        },
+        "remark": {
+          "type": "string",
+          "description": "Tracking sheet remark or approval note."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["PENDING", "VERIFIED", "CPO_READY", "PAID"],
+          "description": "Current approval workflow status of the bill."
+        },
+        "pdfFileName": {
+          "type": "string",
+          "description": "Original display filename of the attached PDF."
+        },
+        "pdfLocalPath": {
+          "type": "string",
+          "description": "App-private relative PDF filename stored under filesDir/bills/."
+        },
+        "pdfPageCount": {
+          "type": "integer",
+          "description": "Total page count of the attached PDF."
+        },
+        "pdfSizeBytes": {
+          "type": "integer",
+          "description": "File size in bytes of the attached PDF."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp (must submit FieldValue.serverTimestamp())."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server last-updated timestamp (must submit FieldValue.serverTimestamp())."
+        }
+      },
+      "required": [
+        "userId",
+        "billRegisterDate",
+        "billNo",
+        "supplierName",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ContractRecord": {
+      "title": "ContractRecord",
+      "description": "A tracked construction contract holding original value, cached approved change order total, status, and term count.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Owner Firebase Auth UID."
+        },
+        "contractNo": {
+          "type": "string",
+          "description": "Official contract reference number (e.g., MBCCD/WC-371/2026)."
+        },
+        "title": {
+          "type": "string",
+          "description": "Concise construction work scope or contract headline."
+        },
+        "vendorName": {
+          "type": "string",
+          "description": "Contractor or vendor name."
+        },
+        "projectName": {
+          "type": "string",
+          "description": "Associated project or site location."
+        },
+        "contractDate": {
+          "type": "string",
+          "description": "Signed contract agreement date."
+        },
+        "originalValue": {
+          "type": "integer",
+          "description": "Original signed contract value in MMK."
+        },
+        "approvedChangeOrderTotal": {
+          "type": "integer",
+          "description": "Net sum of approved change orders in MMK (positive additions or negative deductions)."
+        },
+        "expectedTotalTerms": {
+          "type": "integer",
+          "description": "Expected total number of payment terms under this contract (1..200)."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["ACTIVE", "COMPLETED", "ON_HOLD", "CLOSED"],
+          "description": "Current lifecycle status of the construction contract."
+        },
+        "notes": {
+          "type": "string",
+          "description": "Optional notes, retention details, or audit remarks."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp (must submit FieldValue.serverTimestamp())."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server last-updated timestamp (must submit FieldValue.serverTimestamp())."
+        }
+      },
+      "required": [
+        "userId",
+        "contractNo",
+        "title",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ChangeOrderRecord": {
+      "title": "ChangeOrderRecord",
+      "description": "A variation or change order adjusting a construction contract value up (addition) or down (deduction).",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Owner Firebase Auth UID (denormalized for zero-lookup rule evaluation)."
+        },
+        "contractId": {
+          "type": "string",
+          "description": "Parent contract document ID."
+        },
+        "changeOrderNo": {
+          "type": "string",
+          "description": "Change order / variation order number (e.g., CO-01, VO-02)."
+        },
+        "description": {
+          "type": "string",
+          "description": "Scope summary of the change order work."
+        },
+        "amount": {
+          "type": "integer",
+          "description": "Net value adjustment in MMK (positive for addition, negative for deduction)."
+        },
+        "effectiveDate": {
+          "type": "string",
+          "description": "Change order approval or effective date."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["PROPOSED", "APPROVED", "REJECTED"],
+          "description": "Approval state of the change order."
+        },
+        "remark": {
+          "type": "string",
+          "description": "Optional reference letter or approval remark."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp (must submit FieldValue.serverTimestamp())."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server last-updated timestamp (must submit FieldValue.serverTimestamp())."
+        }
+      },
+      "required": [
+        "userId",
+        "contractId",
+        "changeOrderNo",
+        "description",
+        "amount",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/bills/{billId}": {
+      "schema": { "$ref": "#/entities/BillRecord" },
+      "description": "User-scoped bill register entries containing extracted metadata and local PDF pointers."
+    },
+    "/users/{userId}/contracts/{contractId}": {
+      "schema": { "$ref": "#/entities/ContractRecord" },
+      "description": "User-scoped construction contract ledger entries tracking original value, change orders, and balance."
+    },
+    "/users/{userId}/contracts/{contractId}/changeOrders/{changeOrderId}": {
+      "schema": { "$ref": "#/entities/ChangeOrderRecord" },
+      "description": "User-scoped change orders (variations) belonging to a construction contract."
+    }
+  }
+}
