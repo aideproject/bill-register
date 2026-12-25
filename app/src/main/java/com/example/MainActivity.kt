@@ -113,8 +113,8 @@ private fun BillRegisterRoot() {
     }
 
     val user = currentUser
-    if (user == null) {
-        AuthScreen(onAuthSuccess = { currentUser = Firebase.auth.currentUser })
+    if (user == null || user.uid.isBlank()) {
+        AuthScreen(onAuthSuccess = { signedInUser -> currentUser = signedInUser })
     } else {
         key(user.uid) {
             AuthenticatedAppShell(
@@ -387,7 +387,8 @@ private fun AuthenticatedAppShell(
                             onOpenPdf = { viewingPdfForBillId = it.id },
                             onOpenDraftPdf = { localPath, displayName ->
                                 viewingDraftPdf = localPath to displayName
-                            }
+                            },
+                            onSignedOut = onSignedOut
                         )
                     }
                 }
@@ -462,7 +463,8 @@ private fun AuthenticatedAppShell(
                         onOpenPdf = { viewingPdfForBillId = it.id },
                         onOpenDraftPdf = { localPath, displayName ->
                             viewingDraftPdf = localPath to displayName
-                        }
+                        },
+                        onSignedOut = onSignedOut
                     )
                 }
             }
@@ -495,7 +497,8 @@ private fun MainTabContent(
     onOpenTrackedContract: (com.example.data.ContractRecord) -> Unit,
     onOpenContract: (com.example.data.ContractGroup) -> Unit,
     onOpenPdf: (com.example.data.BillRecord) -> Unit,
-    onOpenDraftPdf: (localFileName: String, displayName: String) -> Unit
+    onOpenDraftPdf: (localFileName: String, displayName: String) -> Unit,
+    onSignedOut: () -> Unit
 ) {
     when (currentTab) {
         MainTab.REGISTER -> RegisterScreen(
@@ -564,7 +567,7 @@ private fun MainTabContent(
                 )
             },
             onMessage = viewModel::emitMessage,
-            onSignedOut = {}
+            onSignedOut = onSignedOut
         )
     }
 }

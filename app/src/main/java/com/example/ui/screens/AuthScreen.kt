@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
@@ -31,6 +32,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -53,10 +55,12 @@ import androidx.credentials.CredentialManager
 import com.example.R
 import com.example.auth.attemptAutoSignIn
 import com.example.auth.onGoogleSignInClicked
+import com.google.firebase.auth.FirebaseUser
+import kotlinx.coroutines.Job
 
 @Composable
 fun AuthScreen(
-    onAuthSuccess: () -> Unit,
+    onAuthSuccess: (FirebaseUser) -> Unit,
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
@@ -65,9 +69,19 @@ fun AuthScreen(
 
     var isLoading by remember { mutableStateOf(false) }
     var errorMessage by remember { mutableStateOf<String?>(null) }
+    var autoSignInJob by remember { mutableStateOf<Job?>(null) }
+    var interactiveSignInJob by remember { mutableStateOf<Job?>(null) }
+
+    DisposableEffect(Unit) {
+        onDispose {
+            autoSignInJob?.cancel()
+            interactiveSignInJob?.cancel()
+        }
+    }
 
     LaunchedEffect(Unit) {
-        attemptAutoSignIn(
+        autoSignInJob?.cancel()
+        autoSignInJob = attemptAutoSignIn(
             context = context,
             credentialManager = credentialManager,
             onAuthSuccess = onAuthSuccess,
@@ -86,7 +100,8 @@ fun AuthScreen(
                         MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f)
                     )
                 )
-            ),
+            )
+            .safeDrawingPadding(),
         contentAlignment = Alignment.Center
     ) {
         Column(
@@ -159,7 +174,9 @@ fun AuthScreen(
                 Surface(
                     color = MaterialTheme.colorScheme.errorContainer,
                     shape = RoundedCornerShape(12.dp),
-                    modifier = Modifier.fillMaxWidth()
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("auth_error_banner")
                 ) {
                     Text(
                         text = errorMessage.orEmpty(),
@@ -174,22 +191,32 @@ fun AuthScreen(
 
             Button(
                 onClick = {
+                    if (isLoading) return@Button
+                    // Cancel any in-flight silent auto sign-in so Credential Manager sheets never collide
+                    autoSignInJob?.cancel()
+                    autoSignInJob = null
+                    interactiveSignInJob?.cancel()
                     errorMessage = null
                     isLoading = true
-                    onGoogleSignInClicked(
+                    interactiveSignInJob = onGoogleSignInClicked(
                         context = context,
                         credentialManager = credentialManager,
-                        onAuthSuccess = {
+                        onAuthSuccess = { user ->
                             isLoading = false
-                            onAuthSuccess()
+                            onAuthSuccess(user)
                         },
                         onAuthError = { msg ->
                             isLoading = false
                             errorMessage = msg
                         },
                         scope = scope,
-                        onAuthCancelled = {
+                        onAuthCancelled = { detail ->
                             isLoading = false
+                            errorMessage = if (detail.isNullOrBlank()) {
+                                "Sign-in was cancelled. Please select a Google account to continue."
+                            } else {
+                                "Sign-in was cancelled ($detail). Please select a Google account or verify Firebase Google Sign-In settings."
+                            }
                         }
                     )
                 },
